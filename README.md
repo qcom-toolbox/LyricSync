@@ -16,10 +16,31 @@ LyricSync isolates the vocals, transcribes them with Whisper, and splits the wor
 
 ## Requirements
 
-- An NVIDIA GPU with CUDA support. About 8 GB of VRAM is recommended for `large-v3`.
-- [ffmpeg](https://ffmpeg.org/) on your `PATH`
-- Python 3.12
-- Around 10 GB of free disk space for Python packages and models
+|                | Minimum | Recommended |
+|----------------|---------|-------------|
+| **GPU**        | NVIDIA RTX 20-series / GTX 16-series (Turing) or newer, **8 GB VRAM** | RTX 30-series or newer, 12 GB+ VRAM |
+| **GPU driver** | NVIDIA 570 or newer (CUDA 12.8) | Latest driver |
+| **RAM**        | 8 GB | 16 GB |
+| **Disk**       | 12 GB free | 20 GB free (if you try several Whisper models) |
+| **OS**         | Linux x86-64 or Windows 10/11 64-bit | |
+| **Software**   | Python 3.12, [ffmpeg](https://ffmpeg.org/) on your `PATH` | [uv](https://docs.astral.sh/uv/) for faster setup |
+
+You'll also need an internet connection the first time, to download the packages and models.
+
+**Not supported:** AMD and Intel GPUs, macOS, running without a GPU (CPU only), and NVIDIA cards older than Turing (GTX 10-series and earlier). The CUDA 12.8 build of PyTorch used here doesn't support those.
+
+### Where these numbers come from
+
+Measured on a 1m46s song with vocal isolation on:
+
+| Part | VRAM | Disk |
+|------|------|------|
+| Vocal isolation (BS-RoFormer) | ~3.2 GB | 0.6 GB |
+| + Whisper `large-v3` | ~5.8 GB peak in total | 3 GB |
+| + Whisper `large-v3-turbo` instead | ~6.7 GB peak in total | 1.6 GB |
+| Python packages (PyTorch, CUDA libs, etc.) | n/a | ~7.6 GB |
+
+Peak RAM use was about 5.4 GB.
 
 ## Quick start
 
