@@ -1,0 +1,15 @@
+# Python environments
+.venv/
+.venv-windows/
+__pycache__/
+*.pyc
+
+# Generated files (your songs, stems, lyrics)
+output/
+
+# Model weights (downloaded automatically on first run)
+models/
+
+# Local launcher with absolute paths / tool config
+LyricSync.desktop
+.claude/
