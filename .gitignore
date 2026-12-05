@@ -13,3 +13,4 @@ models/
 # Local launcher with absolute paths / tool config
 LyricSync.desktop
 .claude/
+.DS_Store

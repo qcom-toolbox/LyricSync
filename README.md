@@ -23,11 +23,13 @@ LyricSync isolates the vocals, transcribes them with Whisper, and splits the wor
 | **RAM**        | 8 GB | 16 GB |
 | **Disk**       | 12 GB free | 20 GB free (if you try several Whisper models) |
 | **OS**         | Linux x86-64 or Windows 10/11 64-bit | |
+
+(macOS on Apple Silicon also works, see [macOS](#macos) below.)
 | **Software**   | Python 3.12, [ffmpeg](https://ffmpeg.org/) on your `PATH` | [uv](https://docs.astral.sh/uv/) for faster setup |
 
 You'll also need an internet connection the first time, to download the packages and models.
 
-**Not supported:** AMD and Intel GPUs, macOS, running without a GPU (CPU only), and NVIDIA cards older than Turing (GTX 10-series and earlier). The CUDA 12.8 build of PyTorch used here doesn't support those.
+**Not supported:** AMD and Intel GPUs, Intel Macs, running without a GPU on Linux/Windows (CPU only), and NVIDIA cards older than Turing (GTX 10-series and earlier). The CUDA 12.8 build of PyTorch used here doesn't support those.
 
 ### Where these numbers come from
 
@@ -68,6 +70,18 @@ Icon=audio-x-generic
 Categories=AudioVideo;Audio;
 EOF
 ```
+
+### macOS (Apple Silicon)
+
+Needs an M1 or newer Mac (16 GB RAM recommended), Python 3.12 and ffmpeg, e.g. `brew install python@3.12 ffmpeg uv`. Then:
+
+```bash
+git clone https://github.com/qcom-toolbox/LyricSync.git
+cd LyricSync
+./run.sh
+```
+
+It's much slower than on an NVIDIA GPU. Vocal isolation runs on the Mac's GPU (MPS) and takes about 3 to 5 times the song's length on an M4 MacBook Air, more as the chip heats up. Whisper runs on the CPU (CTranslate2 has no Mac GPU support), so the default model there is `large-v3-turbo`. To get lyrics faster, turn off vocal isolation, which can cost some accuracy.
 
 ### Windows
 

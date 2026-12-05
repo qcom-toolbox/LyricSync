@@ -20,7 +20,11 @@ cd "$(dirname "$(readlink -f "$0")")"
 
 ENV=.venv
 STAMP="$ENV/.req-hash"
-HASH=$(sha256sum requirements.txt | cut -d' ' -f1)
+if command -v sha256sum >/dev/null; then
+    HASH=$(sha256sum requirements.txt | cut -d' ' -f1)
+else  # macOS
+    HASH=$(shasum -a 256 requirements.txt | cut -d' ' -f1)
+fi
 
 # First run (or requirements.txt changed): build the private Python environment
 if [ ! -x "$ENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$HASH" ]; then
@@ -35,9 +39,11 @@ if [ ! -x "$ENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null)" != "$HASH" ]; t
     echo "$HASH" > "$STAMP"
 fi
 
-# Let faster-whisper find the CUDA/cuDNN libs that came with torch
-NV=$("$ENV/bin/python" -c "import nvidia, os; print(os.path.dirname(nvidia.__path__[0]))" 2>/dev/null)/nvidia
-for d in "$NV"/*/lib; do [ -d "$d" ] && LD_LIBRARY_PATH="$d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; done
-export LD_LIBRARY_PATH
+# Let faster-whisper find the CUDA/cuDNN libs that came with torch (Linux only)
+if [ "$(uname)" = "Linux" ]; then
+    NV=$("$ENV/bin/python" -c "import nvidia, os; print(os.path.dirname(nvidia.__path__[0]))" 2>/dev/null)/nvidia
+    for d in "$NV"/*/lib; do [ -d "$d" ] && LD_LIBRARY_PATH="$d${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; done
+    export LD_LIBRARY_PATH
+fi
 
 exec "$ENV/bin/python" app.py "$@"
