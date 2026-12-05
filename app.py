@@ -48,6 +48,14 @@ for d in (OUT, STEMS, PREVIEW, MODELS):
     d.mkdir(parents=True, exist_ok=True)
 
 SEP_MODEL = "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
+
+# NVIDIA: Whisper on CUDA in float16. Elsewhere (e.g. macOS / Apple Silicon) CTranslate2 has no GPU
+# backend, so Whisper runs on the CPU in int8; vocal isolation still uses MPS via PyTorch.
+HAS_CUDA = torch.cuda.is_available()
+WHISPER_DEVICE, WHISPER_COMPUTE = ("cuda", "float16") if HAS_CUDA else ("cpu", "int8")
+DEFAULT_MODEL = "large-v3" if HAS_CUDA else "large-v3-turbo"  # turbo is ~5x faster on CPU
+ACCEL = ("CUDA" if HAS_CUDA else
+         "Apple GPU (MPS) for vocals, CPU for Whisper" if torch.backends.mps.is_available() else "CPU")
 AUDIO_EXT = {".mp3", ".wav", ".flac", ".m4a", ".ogg", ".opus", ".aac", ".wma", ".webm", ".mp4"}
 
 LANGS = {
@@ -110,8 +118,10 @@ def isolate_vocals(path):
 def get_whisper(name):
     if name not in _whisper:
         _whisper.clear()
-        torch.cuda.empty_cache()
-        _whisper[name] = stable_whisper.load_faster_whisper(name, device="cuda", compute_type="float16")
+        if HAS_CUDA:
+            torch.cuda.empty_cache()
+        _whisper[name] = stable_whisper.load_faster_whisper(name, device=WHISPER_DEVICE,
+                                                            compute_type=WHISPER_COMPUTE)
     return _whisper[name]
 
 
@@ -433,7 +443,8 @@ CSS = """
 """
 
 with gr.Blocks(title="LyricSync") as demo:
-    gr.Markdown("# LyricSync\nLocal GPU lyrics → synced `.lrc` · vocal isolation + Whisper large-v3 · built for heavy autotune",
+    gr.Markdown("# LyricSync\nLocal GPU lyrics → synced `.lrc` · vocal isolation + Whisper large-v3 · built for heavy autotune"
+                f" · running on {ACCEL}",
                 elem_id="hdr")
     with gr.Tabs():
         with gr.Tab("Single song"):
@@ -446,7 +457,7 @@ with gr.Blocks(title="LyricSync") as demo:
                     with gr.Row():
                         lang = gr.Dropdown(list(LANGS), value="Auto-detect", label="Language",
                                            info="Set it! Autotune often fools auto-detect")
-                        model_dd = gr.Dropdown(["large-v3", "large-v3-turbo", "large-v2"], value="large-v3",
+                        model_dd = gr.Dropdown(["large-v3", "large-v3-turbo", "large-v2"], value=DEFAULT_MODEL,
                                                label="Whisper model")
                     with gr.Accordion("Options", open=False):
                         separate = gr.Checkbox(True, label="Isolate vocals first (strongly recommended)")
@@ -486,7 +497,7 @@ with gr.Blocks(title="LyricSync") as demo:
                 b_enh = gr.Checkbox(False, label="Word-by-word")
             with gr.Row():
                 b_lang = gr.Dropdown(list(LANGS), value="Auto-detect", label="Language")
-                b_model = gr.Dropdown(["large-v3", "large-v3-turbo", "large-v2"], value="large-v3", label="Model")
+                b_model = gr.Dropdown(["large-v3", "large-v3-turbo", "large-v2"], value=DEFAULT_MODEL, label="Model")
                 b_chars = gr.Slider(20, 90, 56, step=1, label="Max chars/line")
                 b_off = gr.Slider(-1000, 1000, 0, step=10, label="Offset (ms)")
             b_go = gr.Button("Process folder", variant="primary")
